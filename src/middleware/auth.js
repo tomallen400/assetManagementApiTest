@@ -5,10 +5,25 @@ const logger = require('../utils/logger');
 // JWT secret key (should be in environment variables in production)
 const JWT_SECRET = process.env.JWT_SECRET || 'your-secret-key';
 const JWT_EXPIRES_IN = '24h'; // 24 hours
+const INVITATION_TOKEN_EXPIRES_IN = '24h'; // 24 hours
 
 // Generate JWT token
 exports.generateToken = (userId) => {
   return jwt.sign({ id: userId }, JWT_SECRET, { expiresIn: JWT_EXPIRES_IN });
+};
+
+// Generate invitation token
+exports.generateInvitationToken = (email) => {
+  return jwt.sign({ email }, JWT_SECRET, { expiresIn: INVITATION_TOKEN_EXPIRES_IN });
+};
+
+// Verify invitation token
+exports.verifyInvitationToken = (token) => {
+  try {
+    return jwt.verify(token, JWT_SECRET);
+  } catch (error) {
+    return null;
+  }
 };
 
 // Authentication middleware

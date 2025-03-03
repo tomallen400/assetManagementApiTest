@@ -17,7 +17,7 @@ const Role = sequelize.define('Role', {
   },
   userId: {
     type: DataTypes.INTEGER,
-    allowNull: false,
+    allowNull: true,
   },
   catalogue: {
     type: DataTypes.ENUM('Edit', 'View', 'None'),

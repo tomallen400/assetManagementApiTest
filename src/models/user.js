@@ -18,7 +18,15 @@ const User = sequelize.define('User', {
   },
   password: {
     type: DataTypes.STRING,
-    allowNull: false,
+    allowNull: true, // Changed to allow null for invited users
+  },
+  invitationToken: {
+    type: DataTypes.STRING,
+    allowNull: true,
+  },
+  invitationTokenExpires: {
+    type: DataTypes.DATE,
+    allowNull: true,
   },
 }, {
   tableName: 'users',

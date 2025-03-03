@@ -1,6 +1,8 @@
 const { User, Role, Client } = require('../models');
-const { generateToken } = require('../middleware/auth');
+const { generateToken, generateInvitationToken, verifyInvitationToken } = require('../middleware/auth');
 const logger = require('../utils/logger');
+const { sendInvitationEmail } = require('../utils/email');
+const sequelize = require('../config/db');
 
 // Login user
 exports.login = async (req, res) => {
@@ -128,12 +130,12 @@ exports.register = async (req, res) => {
 // Invite user
 exports.inviteUser = async (req, res) => {
   try {
-    const { email, clientId, roleName, catalogue, userAdministration, billing, delivery } = req.body;
+    const { email, clientId, roleId } = req.body;
     
     // Validate input
-    if (!email || !clientId || !roleName) {
+    if (!email || !clientId || !roleId) {
       logger.warn('Invite user failed: Missing required fields');
-      return res.status(400).json({ message: 'Email, clientId, and roleName are required' });
+      return res.status(400).json({ message: 'Email, clientId, and roleId are required' });
     }
 
     // Check if user already exists
@@ -152,6 +154,14 @@ exports.inviteUser = async (req, res) => {
       return res.status(400).json({ message: 'Client not found' });
     }
 
+    // Check if role exists
+    const role = await Role.findByPk(roleId);
+
+    if (!role) {
+      logger.warn('Invite user failed: Role not found', { roleId });
+      return res.status(400).json({ message: 'Role not found' });
+    }
+
     // Check if the current user has permission to invite users
     const currentUserRole = await Role.findOne({
       where: {
@@ -165,25 +175,32 @@ exports.inviteUser = async (req, res) => {
       return res.status(403).json({ message: 'You do not have permission to invite users' });
     }
 
-    // Generate a random password (this would be sent via email in a real app)
-    const tempPassword = Math.random().toString(36).slice(-8);
+    // Generate invitation token
+    const invitationToken = generateInvitationToken(email);
+    const invitationTokenExpires = new Date(Date.now() + 24 * 60 * 60 * 1000); // 24 hours
 
-    // Create user
+    // Create user with invitation token
     const user = await User.create({
       email,
-      password: tempPassword,
+      invitationToken,
+      invitationTokenExpires,
     });
 
-    // Create role
-    await Role.create({
-      name: roleName,
-      userId: user.id,
-      clientId,
-      catalogue: catalogue || 'None',
-      userAdministration: userAdministration || 'None',
-      billing: billing || 'None',
-      delivery: delivery || 'None',
-    });
+    // Associate user with role
+    await role.update({ userId: user.id });
+
+    // Send invitation email
+    try {
+      await sendInvitationEmail({
+        email,
+        token: invitationToken,
+        clientName: client.name,
+      });
+      logger.info('Invitation email sent successfully', { email });
+    } catch (emailError) {
+      logger.error('Error sending invitation email', { error: emailError.message, email });
+      // Continue with the invitation process even if email fails
+    }
 
     logger.info('User invited successfully', { userId: user.id, clientId });
     
@@ -193,7 +210,6 @@ exports.inviteUser = async (req, res) => {
         id: user.id,
         email: user.email,
       },
-      tempPassword, // In a real app, this would be sent via email, not returned in the response
     });
   } catch (error) {
     logger.error('Invite user error', { error: error.message });
@@ -287,6 +303,71 @@ exports.getCurrentUser = async (req, res) => {
     });
   } catch (error) {
     logger.error('Get current user error', { error: error.message });
+    return res.status(500).json({ error: error.message });
+  }
+};
+
+// Finalize user registration
+exports.finalizeRegistration = async (req, res) => {
+  try {
+    const { token, password } = req.body;
+
+    // Validate input
+    if (!token || !password) {
+      logger.warn('Finalize registration failed: Missing required fields');
+      return res.status(400).json({ message: 'Token and password are required' });
+    }
+
+    // Verify token
+    const decoded = verifyInvitationToken(token);
+
+    if (!decoded) {
+      logger.warn('Finalize registration failed: Invalid or expired token');
+      return res.status(400).json({ message: 'Invalid or expired token' });
+    }
+
+    // Find user by email and token
+    const user = await User.findOne({
+      where: {
+        email: decoded.email,
+        invitationToken: token,
+        invitationTokenExpires: { [sequelize.Sequelize.Op.gt]: new Date() },
+      },
+    });
+
+    if (!user) {
+      logger.warn('Finalize registration failed: Invalid or expired token', { email: decoded.email });
+      return res.status(400).json({ message: 'Invalid or expired token' });
+    }
+
+    // Update user with password and clear invitation token
+    await user.update({
+      password,
+      invitationToken: null,
+      invitationTokenExpires: null,
+    });
+
+    // Generate JWT token
+    const jwtToken = generateToken(user.id);
+
+    // Get user roles with client information
+    const roles = await Role.findAll({
+      where: { userId: user.id },
+      include: [{ model: Client }],
+    });
+
+    logger.info('User registration finalized successfully', { userId: user.id });
+    
+    return res.status(200).json({
+      token: jwtToken,
+      user: {
+        id: user.id,
+        email: user.email,
+      },
+      roles,
+    });
+  } catch (error) {
+    logger.error('Finalize registration error', { error: error.message });
     return res.status(500).json({ error: error.message });
   }
 };
