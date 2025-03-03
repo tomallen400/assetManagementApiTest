@@ -4,9 +4,21 @@ const logger = require('../utils/logger');
 // Get all works
 exports.getAllWorks = async (req, res) => {
   try {
-    logger.info('Getting all works');
-    const works = await Work.findAll();
-    logger.info('Retrieved all works', { count: works.length });
+    // Get client ID from request
+    const clientId = req.query.clientId || req.body.clientId;
+    
+    if (!clientId) {
+      logger.warn('Getting all works failed: No client ID provided');
+      return res.status(400).json({ message: 'Client ID is required' });
+    }
+
+    logger.info('Getting all works', { clientId });
+    
+    const works = await Work.findAll({
+      where: { clientId },
+    });
+    
+    logger.info('Retrieved all works', { count: works.length, clientId });
     return res.status(200).json(works);
   } catch (error) {
     logger.error('Error getting all works', { error: error.message });
@@ -17,13 +29,29 @@ exports.getAllWorks = async (req, res) => {
 // Get a single work by ID
 exports.getWorkById = async (req, res) => {
   try {
-    logger.info('Getting work by ID', { id: req.params.id });
-    const work = await Work.findByPk(req.params.id);
+    // Get client ID from request
+    const clientId = req.query.clientId || req.body.clientId;
+    
+    if (!clientId) {
+      logger.warn('Getting work by ID failed: No client ID provided');
+      return res.status(400).json({ message: 'Client ID is required' });
+    }
+
+    logger.info('Getting work by ID', { id: req.params.id, clientId });
+    
+    const work = await Work.findOne({
+      where: {
+        id: req.params.id,
+        clientId,
+      },
+    });
+    
     if (!work) {
-      logger.warn('Work not found', { id: req.params.id });
+      logger.warn('Work not found', { id: req.params.id, clientId });
       return res.status(404).json({ message: 'Work not found' });
     }
-    logger.info('Retrieved work by ID', { id: req.params.id });
+    
+    logger.info('Retrieved work by ID', { id: req.params.id, clientId });
     return res.status(200).json(work);
   } catch (error) {
     logger.error('Error getting work by ID', { id: req.params.id, error: error.message });
@@ -34,11 +62,22 @@ exports.getWorkById = async (req, res) => {
 // Create a new work
 exports.createWork = async (req, res) => {
   try {
+    // Get client ID from request
+    const clientId = req.body.clientId;
+    
+    if (!clientId) {
+      logger.warn('Creating work failed: No client ID provided');
+      return res.status(400).json({ message: 'Client ID is required' });
+    }
+
     logger.info('Creating new work', { data: req.body });
+    
     const work = await Work.create({
-      title: req.body.title
+      title: req.body.title,
+      clientId,
     });
-    logger.info('Created new work', { id: work.id });
+    
+    logger.info('Created new work', { id: work.id, clientId });
     return res.status(201).json(work);
   } catch (error) {
     logger.error('Error creating work', { error: error.message });
@@ -49,18 +88,38 @@ exports.createWork = async (req, res) => {
 // Update a work
 exports.updateWork = async (req, res) => {
   try {
-    logger.info('Updating work', { id: req.params.id, data: req.body });
+    // Get client ID from request
+    const clientId = req.body.clientId;
+    
+    if (!clientId) {
+      logger.warn('Updating work failed: No client ID provided');
+      return res.status(400).json({ message: 'Client ID is required' });
+    }
+
+    logger.info('Updating work', { id: req.params.id, data: req.body, clientId });
+    
     const [updated] = await Work.update({
-      title: req.body.title
+      title: req.body.title,
     }, {
-      where: { id: req.params.id },
+      where: {
+        id: req.params.id,
+        clientId,
+      },
     });
+    
     if (updated) {
-      const updatedWork = await Work.findByPk(req.params.id);
-      logger.info('Updated work', { id: req.params.id });
+      const updatedWork = await Work.findOne({
+        where: {
+          id: req.params.id,
+          clientId,
+        },
+      });
+      
+      logger.info('Updated work', { id: req.params.id, clientId });
       return res.status(200).json(updatedWork);
     }
-    logger.warn('Work not found for update', { id: req.params.id });
+    
+    logger.warn('Work not found for update', { id: req.params.id, clientId });
     return res.status(404).json({ message: 'Work not found' });
   } catch (error) {
     logger.error('Error updating work', { id: req.params.id, error: error.message });
@@ -71,15 +130,29 @@ exports.updateWork = async (req, res) => {
 // Delete a work
 exports.deleteWork = async (req, res) => {
   try {
-    logger.info('Deleting work', { id: req.params.id });
+    // Get client ID from request
+    const clientId = req.query.clientId || req.body.clientId;
+    
+    if (!clientId) {
+      logger.warn('Deleting work failed: No client ID provided');
+      return res.status(400).json({ message: 'Client ID is required' });
+    }
+
+    logger.info('Deleting work', { id: req.params.id, clientId });
+    
     const deleted = await Work.destroy({
-      where: { id: req.params.id },
+      where: {
+        id: req.params.id,
+        clientId,
+      },
     });
+    
     if (deleted) {
-      logger.info('Deleted work', { id: req.params.id });
+      logger.info('Deleted work', { id: req.params.id, clientId });
       return res.status(204).send();
     }
-    logger.warn('Work not found for deletion', { id: req.params.id });
+    
+    logger.warn('Work not found for deletion', { id: req.params.id, clientId });
     return res.status(404).json({ message: 'Work not found' });
   } catch (error) {
     logger.error('Error deleting work', { id: req.params.id, error: error.message });

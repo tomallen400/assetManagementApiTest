@@ -11,6 +11,10 @@ const Work = sequelize.define('Work', {
     type: DataTypes.STRING,
     allowNull: false,
   },
+  clientId: {
+    type: DataTypes.INTEGER,
+    allowNull: true, // Allow null initially for existing records
+  },
 }, {
   tableName: 'works',
   timestamps: true, // Adds createdAt and updatedAt
