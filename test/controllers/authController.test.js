@@ -345,7 +345,7 @@ describe('Auth Controller - Create Role', () => {
   });
 });
 
-describe('Auth Controller - Finalize Registration', () => {
+describe('Auth Controller - Finalise Registration', () => {
   let client;
   let invitedUser;
   let invitationToken;
@@ -384,15 +384,15 @@ describe('Auth Controller - Finalize Registration', () => {
     });
   });
 
-  it('should finalize user registration with valid token', async () => {
-    const finalizeData = {
+  it('should finalise user registration with valid token', async () => {
+    const finaliseData = {
       token: invitationToken,
       password: 'newpassword123',
     };
 
     const res = await request(app)
-      .post('/api/auth/finalize-registration')
-      .send(finalizeData);
+      .post('/api/auth/finalise-registration')
+      .send(finaliseData);
 
     expect(res.statusCode).toBe(200);
     expect(res.body.token).toBeDefined();
@@ -406,19 +406,19 @@ describe('Auth Controller - Finalize Registration', () => {
     expect(updatedUser.password).toBeDefined();
 
     // Verify password was set correctly
-    const isMatch = await updatedUser.comparePassword(finalizeData.password);
+    const isMatch = await updatedUser.comparePassword(finaliseData.password);
     expect(isMatch).toBe(true);
   });
 
   it('should return 400 for invalid token', async () => {
-    const finalizeData = {
+    const finaliseData = {
       token: 'invalid-token',
       password: 'newpassword123',
     };
 
     const res = await request(app)
-      .post('/api/auth/finalize-registration')
-      .send(finalizeData);
+      .post('/api/auth/finalise-registration')
+      .send(finaliseData);
 
     expect(res.statusCode).toBe(400);
     expect(res.body.message).toBe('Invalid or expired token');
@@ -430,14 +430,14 @@ describe('Auth Controller - Finalize Registration', () => {
       invitationTokenExpires: new Date(Date.now() - 1000),
     });
 
-    const finalizeData = {
+    const finaliseData = {
       token: invitationToken,
       password: 'newpassword123',
     };
 
     const res = await request(app)
-      .post('/api/auth/finalize-registration')
-      .send(finalizeData);
+      .post('/api/auth/finalise-registration')
+      .send(finaliseData);
 
     expect(res.statusCode).toBe(400);
     expect(res.body.message).toBe('Invalid or expired token');

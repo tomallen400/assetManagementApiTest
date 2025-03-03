@@ -307,14 +307,14 @@ exports.getCurrentUser = async (req, res) => {
   }
 };
 
-// Finalize user registration
-exports.finalizeRegistration = async (req, res) => {
+// Finalise user registration
+exports.finaliseRegistration = async (req, res) => {
   try {
     const { token, password } = req.body;
 
     // Validate input
     if (!token || !password) {
-      logger.warn('Finalize registration failed: Missing required fields');
+      logger.warn('Finalise registration failed: Missing required fields');
       return res.status(400).json({ message: 'Token and password are required' });
     }
 
@@ -322,7 +322,7 @@ exports.finalizeRegistration = async (req, res) => {
     const decoded = verifyInvitationToken(token);
 
     if (!decoded) {
-      logger.warn('Finalize registration failed: Invalid or expired token');
+      logger.warn('Finalise registration failed: Invalid or expired token');
       return res.status(400).json({ message: 'Invalid or expired token' });
     }
 
@@ -336,7 +336,7 @@ exports.finalizeRegistration = async (req, res) => {
     });
 
     if (!user) {
-      logger.warn('Finalize registration failed: Invalid or expired token', { email: decoded.email });
+      logger.warn('Finalise registration failed: Invalid or expired token', { email: decoded.email });
       return res.status(400).json({ message: 'Invalid or expired token' });
     }
 
@@ -356,7 +356,7 @@ exports.finalizeRegistration = async (req, res) => {
       include: [{ model: Client }],
     });
 
-    logger.info('User registration finalized successfully', { userId: user.id });
+    logger.info('User registration finalised successfully', { userId: user.id });
     
     return res.status(200).json({
       token: jwtToken,
@@ -367,7 +367,7 @@ exports.finalizeRegistration = async (req, res) => {
       roles,
     });
   } catch (error) {
-    logger.error('Finalize registration error', { error: error.message });
+    logger.error('Finalise registration error', { error: error.message });
     return res.status(500).json({ error: error.message });
   }
 };

@@ -9,6 +9,6 @@ router.post('/register', authController.register);
 router.get('/me', authenticate, authController.getCurrentUser);
 router.post('/invite', authenticate, authController.inviteUser);
 router.post('/roles', authenticate, authController.createRole);
-router.post('/finalize-registration', authController.finalizeRegistration);
+router.post('/finalise-registration', authController.finaliseRegistration);
 
 module.exports = router;

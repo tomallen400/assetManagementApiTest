@@ -41,7 +41,7 @@ exports.sendEmail = async (options) => {
  * @returns {Promise} - SendGrid response
  */
 exports.sendInvitationEmail = async (options) => {
-  const inviteUrl = `${process.env.FRONTEND_URL || 'http://localhost:3000'}/finalize-registration?token=${options.token}`;
+  const inviteUrl = `${process.env.FRONTEND_URL || 'http://localhost:3000'}/finalise-registration?token=${options.token}`;
   
   const subject = `Invitation to join ${options.clientName}`;
   const text = `You have been invited to join ${options.clientName} on Asset Management. Please click the following link to complete your registration: ${inviteUrl}`;
