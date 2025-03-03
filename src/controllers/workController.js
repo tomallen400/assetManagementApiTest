@@ -35,7 +35,9 @@ exports.getWorkById = async (req, res) => {
 exports.createWork = async (req, res) => {
   try {
     logger.info('Creating new work', { data: req.body });
-    const work = await Work.create(req.body);
+    const work = await Work.create({
+      title: req.body.title
+    });
     logger.info('Created new work', { id: work.id });
     return res.status(201).json(work);
   } catch (error) {
@@ -48,7 +50,9 @@ exports.createWork = async (req, res) => {
 exports.updateWork = async (req, res) => {
   try {
     logger.info('Updating work', { id: req.params.id, data: req.body });
-    const [updated] = await Work.update(req.body, {
+    const [updated] = await Work.update({
+      title: req.body.title
+    }, {
       where: { id: req.params.id },
     });
     if (updated) {

@@ -19,9 +19,6 @@ describe('Work Routes', () => {
   it('should create a new work', async () => {
     const workData = {
       title: 'Symphony No. 5',
-      composer: 'Ludwig van Beethoven',
-      year: 1808,
-      genre: 'Classical',
     };
 
     const res = await request(app)
@@ -30,18 +27,15 @@ describe('Work Routes', () => {
 
     expect(res.statusCode).toBe(201);
     expect(res.body.title).toBe(workData.title);
-    expect(res.body.composer).toBe(workData.composer);
   });
 
   it('should get all works', async () => {
     await Work.create({
       title: 'Symphony No. 5',
-      composer: 'Ludwig van Beethoven',
     });
 
     await Work.create({
       title: 'The Four Seasons',
-      composer: 'Antonio Vivaldi',
     });
 
     const res = await request(app).get('/api/works');

@@ -25,13 +25,18 @@ app.get('/', async (req, res) => {
   }
 });
 
-// Sync database
-sequelize.sync({ alter: true })
-  .then(() => {
-    logger.info('Database synchronized');
-  })
-  .catch((error) => {
-    logger.error('Error synchronizing database:', error);
-  });
+// Run migrations
+const { exec } = require('child_process');
+
+// Run migrations
+exec('npx sequelize-cli db:migrate', (error, stdout, stderr) => {
+  if (error) {
+    logger.error('Error running migrations:', error);
+    return;
+  }
+  logger.info('Database migrations applied successfully');
+  if (stdout) logger.debug('Migration output:', stdout);
+  if (stderr) logger.warn('Migration warnings:', stderr);
+});
 
 module.exports = app;
