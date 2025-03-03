@@ -6,7 +6,7 @@
   "scripts": {
     "start": "node index.js",
     "dev": "nodemon index.js",
-    "test": "jest --detectOpenHandles",
+    "test": "jest --detectOpenHandles --setupFiles=./test/setup.js",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix"
   },
