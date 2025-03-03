@@ -4,6 +4,13 @@ const config = require('./database');
 const env = process.env.NODE_ENV || 'development';
 const dbConfig = config[env];
 
+// Custom logger for Sequelize
+const customLogger = (msg) => {
+  if (process.env.NODE_ENV !== 'test') {
+    console.log(`[SEQUELIZE] ${new Date().toISOString()} - ${msg}`);
+  }
+};
+
 const sequelize = new Sequelize(
   dbConfig.database,
   dbConfig.username,
@@ -12,7 +19,7 @@ const sequelize = new Sequelize(
     host: dbConfig.host,
     port: dbConfig.port,
     dialect: dbConfig.dialect,
-    logging: dbConfig.logging,
+    logging: customLogger,
   },
 );
 
