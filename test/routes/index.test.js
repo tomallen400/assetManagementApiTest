@@ -7,4 +7,4 @@ describe('GET /', () => {
     expect(res.statusCode).toBe(200);
     expect(res.body).toEqual({ message: 'Welcome to the REST API' });
   });
-}); 
+});
