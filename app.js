@@ -1,4 +1,5 @@
 const express = require('express');
+
 const app = express();
 
 // Middleware for parsing JSON bodies
@@ -13,4 +14,4 @@ app.get('/', async (req, res) => {
   }
 });
 
-module.exports = app; 
+module.exports = app;
