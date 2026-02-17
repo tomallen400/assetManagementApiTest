@@ -15,6 +15,21 @@ const Work = sequelize.define('Work', {
     type: DataTypes.INTEGER,
     allowNull: true, // Allow null initially for existing records
   },
+  composer: {
+    type: DataTypes.STRING,
+    allowNull: true,
+    validate: {
+      len: [1, 255], // Must be between 1 and 255 characters if provided
+    },
+  },
+  originalReleaseDate: {
+    type: DataTypes.DATE,
+    allowNull: true,
+    validate: {
+      isDate: true, // Validates that the value is a valid date
+      isBefore: new Date().toISOString(), // Cannot be in the future
+    },
+  },
 }, {
   tableName: 'works',
   timestamps: true, // Adds createdAt and updatedAt

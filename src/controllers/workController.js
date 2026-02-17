@@ -74,6 +74,8 @@ exports.createWork = async (req, res) => {
     
     const work = await Work.create({
       title: req.body.title,
+      composer: req.body.composer,
+      originalReleaseDate: req.body.originalReleaseDate,
       clientId,
     });
     
@@ -100,6 +102,8 @@ exports.updateWork = async (req, res) => {
     
     const [updated] = await Work.update({
       title: req.body.title,
+      composer: req.body.composer,
+      originalReleaseDate: req.body.originalReleaseDate,
     }, {
       where: {
         id: req.params.id,

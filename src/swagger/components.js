@@ -17,6 +17,13 @@
  *         clientId:
  *           type: integer
  *           description: The client ID associated with the work
+ *         composer:
+ *           type: string
+ *           description: The composer of the work
+ *         originalReleaseDate:
+ *           type: string
+ *           format: date
+ *           description: The original release date of the work
  *         createdAt:
  *           type: string
  *           format: date-time

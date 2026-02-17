@@ -1,6 +1,7 @@
 const express = require('express');
 const workController = require('../controllers/workController');
 const { authenticate, authorizeWork } = require('../middleware/auth');
+const { validateWorkCreate, validateWorkUpdate, handleValidationErrors } = require('../middleware/workValidation');
 
 const router = express.Router();
 
@@ -111,6 +112,13 @@ router.get('/:id', authorizeWork('View'), workController.getWorkById);
  *               title:
  *                 type: string
  *                 description: The title of the work
+ *               composer:
+ *                 type: string
+ *                 description: The composer of the work
+ *               originalReleaseDate:
+ *                 type: string
+ *                 format: date
+ *                 description: The original release date of the work
  *               clientId:
  *                 type: integer
  *                 description: The client ID
@@ -130,7 +138,7 @@ router.get('/:id', authorizeWork('View'), workController.getWorkById);
  *       500:
  *         $ref: '#/components/responses/ServerError'
  */
-router.post('/', authorizeWork('Edit'), workController.createWork);
+router.post('/', authorizeWork('Edit'), validateWorkCreate, handleValidationErrors, workController.createWork);
 
 /**
  * @swagger
@@ -160,6 +168,13 @@ router.post('/', authorizeWork('Edit'), workController.createWork);
  *               title:
  *                 type: string
  *                 description: The title of the work
+ *               composer:
+ *                 type: string
+ *                 description: The composer of the work
+ *               originalReleaseDate:
+ *                 type: string
+ *                 format: date
+ *                 description: The original release date of the work
  *               clientId:
  *                 type: integer
  *                 description: The client ID

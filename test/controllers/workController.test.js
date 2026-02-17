@@ -47,8 +47,8 @@ describe('Work Controller', () => {
     it('should return all works with status 200', async () => {
       // Mock data
       const mockWorks = [
-        { id: 1, title: 'Symphony No. 5', clientId: 1 },
-        { id: 2, title: 'The Four Seasons', clientId: 1 },
+        { id: 1, title: 'Symphony No. 5', composer: 'Ludwig van Beethoven', originalReleaseDate: new Date('1808-12-22'), clientId: 1 },
+        { id: 2, title: 'The Four Seasons', composer: 'Antonio Vivaldi', originalReleaseDate: new Date('1725-01-01'), clientId: 1 },
       ];
 
       // Setup mock
@@ -186,8 +186,19 @@ describe('Work Controller', () => {
   describe('createWork', () => {
     it('should create a work and return status 201', async () => {
       // Mock data
-      const mockWork = { id: 1, title: 'Symphony No. 5', clientId: 1 };
-      req.body = { title: 'Symphony No. 5', clientId: 1 };
+      const mockWork = { 
+        id: 1, 
+        title: 'Symphony No. 5', 
+        composer: 'Ludwig van Beethoven',
+        originalReleaseDate: new Date('1808-12-22'),
+        clientId: 1 
+      };
+      req.body = { 
+        title: 'Symphony No. 5', 
+        composer: 'Ludwig van Beethoven',
+        originalReleaseDate: '1808-12-22',
+        clientId: 1 
+      };
 
       // Setup mock
       Work.create.mockResolvedValue(mockWork);
@@ -198,10 +209,43 @@ describe('Work Controller', () => {
       // Assertions
       expect(Work.create).toHaveBeenCalledWith({
         title: req.body.title,
+        composer: req.body.composer,
+        originalReleaseDate: req.body.originalReleaseDate,
         clientId: req.body.clientId,
       });
       expect(logger.info).toHaveBeenCalledWith('Creating new work', { data: req.body });
       expect(logger.info).toHaveBeenCalledWith('Created new work', { id: mockWork.id, clientId: req.body.clientId });
+      expect(res.status).toHaveBeenCalledWith(201);
+      expect(res.json).toHaveBeenCalledWith(mockWork);
+    });
+
+    it('should create a work with only required fields', async () => {
+      // Mock data
+      const mockWork = { 
+        id: 1, 
+        title: 'Untitled Work', 
+        composer: null,
+        originalReleaseDate: null,
+        clientId: 1 
+      };
+      req.body = { 
+        title: 'Untitled Work', 
+        clientId: 1 
+      };
+
+      // Setup mock
+      Work.create.mockResolvedValue(mockWork);
+
+      // Call the controller
+      await workController.createWork(req, res);
+
+      // Assertions
+      expect(Work.create).toHaveBeenCalledWith({
+        title: req.body.title,
+        composer: undefined,
+        originalReleaseDate: undefined,
+        clientId: req.body.clientId,
+      });
       expect(res.status).toHaveBeenCalledWith(201);
       expect(res.json).toHaveBeenCalledWith(mockWork);
     });
@@ -222,7 +266,12 @@ describe('Work Controller', () => {
 
     it('should handle errors and return status 500', async () => {
       // Setup mock to throw an error
-      req.body = { title: 'Symphony No. 5', clientId: 1 };
+      req.body = { 
+        title: 'Symphony No. 5', 
+        composer: 'Ludwig van Beethoven',
+        originalReleaseDate: '1808-12-22',
+        clientId: 1 
+      };
       const error = new Error('Database error');
       Work.create.mockRejectedValue(error);
 
@@ -232,11 +281,69 @@ describe('Work Controller', () => {
       // Assertions
       expect(Work.create).toHaveBeenCalledWith({
         title: req.body.title,
+        composer: req.body.composer,
+        originalReleaseDate: req.body.originalReleaseDate,
         clientId: req.body.clientId,
       });
       expect(logger.error).toHaveBeenCalledWith('Error creating work', { error: error.message });
       expect(res.status).toHaveBeenCalledWith(500);
       expect(res.json).toHaveBeenCalledWith({ error: error.message });
+    });
+
+    it('should handle validation error for future originalReleaseDate', async () => {
+      // Setup request with future date
+      const futureDate = new Date();
+      futureDate.setFullYear(futureDate.getFullYear() + 1);
+      req.body = { 
+        title: 'Future Symphony', 
+        composer: 'Future Composer',
+        originalReleaseDate: futureDate.toISOString().split('T')[0],
+        clientId: 1 
+      };
+      
+      const validationError = new Error('Validation error: originalReleaseDate cannot be in the future');
+      Work.create.mockRejectedValue(validationError);
+
+      // Call the controller
+      await workController.createWork(req, res);
+
+      // Assertions
+      expect(Work.create).toHaveBeenCalledWith({
+        title: req.body.title,
+        composer: req.body.composer,
+        originalReleaseDate: req.body.originalReleaseDate,
+        clientId: req.body.clientId,
+      });
+      expect(logger.error).toHaveBeenCalledWith('Error creating work', { error: validationError.message });
+      expect(res.status).toHaveBeenCalledWith(500);
+      expect(res.json).toHaveBeenCalledWith({ error: validationError.message });
+    });
+
+    it('should handle validation error for invalid originalReleaseDate format', async () => {
+      // Setup request with invalid date format
+      req.body = { 
+        title: 'Test Symphony', 
+        composer: 'Test Composer',
+        originalReleaseDate: 'invalid-date',
+        clientId: 1 
+      };
+      
+      const validationError = new Error('Validation error: originalReleaseDate must be a valid date');
+      Work.create.mockRejectedValue(validationError);
+
+      // Call the controller
+      await workController.createWork(req, res);
+
+      // Assertions
+      expect(Work.create).toHaveBeenCalledWith({
+        title: req.body.title,
+        composer: req.body.composer,
+        originalReleaseDate: req.body.originalReleaseDate,
+        clientId: req.body.clientId,
+      });
+      expect(logger.error).toHaveBeenCalledWith('Error creating work', { error: validationError.message });
+      expect(res.status).toHaveBeenCalledWith(500);
+      expect(res.json).toHaveBeenCalledWith({ error: validationError.message });
     });
   });
 
