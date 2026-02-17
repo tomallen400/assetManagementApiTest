@@ -47,8 +47,8 @@ describe('Work Controller', () => {
     it('should return all works with status 200', async () => {
       // Mock data
       const mockWorks = [
-        { id: 1, title: 'Symphony No. 5', clientId: 1 },
-        { id: 2, title: 'The Four Seasons', clientId: 1 },
+        { id: 1, title: 'Symphony No. 5', clientId: 1, composer: 'Beethoven', originalReleaseDate: '1808-12-22' },
+        { id: 2, title: 'The Four Seasons', clientId: 1, composer: 'Vivaldi', originalReleaseDate: '1725-01-01' },
       ];
 
       // Setup mock
@@ -103,7 +103,7 @@ describe('Work Controller', () => {
   describe('getWorkById', () => {
     it('should return a work with status 200 when found', async () => {
       // Mock data
-      const mockWork = { id: 1, title: 'Symphony No. 5', clientId: 1 };
+      const mockWork = { id: 1, title: 'Symphony No. 5', clientId: 1, composer: 'Beethoven', originalReleaseDate: '1808-12-22' };
       req.params.id = 1;
 
       // Setup mock
@@ -186,8 +186,8 @@ describe('Work Controller', () => {
   describe('createWork', () => {
     it('should create a work and return status 201', async () => {
       // Mock data
-      const mockWork = { id: 1, title: 'Symphony No. 5', clientId: 1 };
-      req.body = { title: 'Symphony No. 5', clientId: 1 };
+      const mockWork = { id: 1, title: 'Symphony No. 5', clientId: 1, composer: 'Beethoven', originalReleaseDate: '1808-12-22' };
+      req.body = { title: 'Symphony No. 5', clientId: 1, composer: 'Beethoven', originalReleaseDate: '1808-12-22' };
 
       // Setup mock
       Work.create.mockResolvedValue(mockWork);
@@ -199,9 +199,17 @@ describe('Work Controller', () => {
       expect(Work.create).toHaveBeenCalledWith({
         title: req.body.title,
         clientId: req.body.clientId,
+        composer: req.body.composer,
+        originalReleaseDate: req.body.originalReleaseDate,
       });
       expect(logger.info).toHaveBeenCalledWith('Creating new work', { data: req.body });
-      expect(logger.info).toHaveBeenCalledWith('Created new work', { id: mockWork.id, clientId: req.body.clientId });
+      expect(logger.info).toHaveBeenCalledWith('Created new work', { 
+        id: mockWork.id, 
+        clientId: req.body.clientId,
+        title: mockWork.title,
+        composer: mockWork.composer,
+        originalReleaseDate: mockWork.originalReleaseDate
+      });
       expect(res.status).toHaveBeenCalledWith(201);
       expect(res.json).toHaveBeenCalledWith(mockWork);
     });
@@ -220,6 +228,156 @@ describe('Work Controller', () => {
       expect(res.json).toHaveBeenCalledWith({ message: 'Client ID is required' });
     });
 
+    it('should return 400 for invalid date format', async () => {
+      // Setup request with invalid date
+      req.body = { title: 'Symphony No. 5', clientId: 1, originalReleaseDate: 'invalid-date' };
+
+      // Call the controller
+      await workController.createWork(req, res);
+
+      // Assertions
+      expect(Work.create).not.toHaveBeenCalled();
+      expect(logger.warn).toHaveBeenCalledWith('Creating work failed: Invalid originalReleaseDate', { originalReleaseDate: 'invalid-date' });
+      expect(res.status).toHaveBeenCalledWith(400);
+      expect(res.json).toHaveBeenCalledWith({ message: 'Original release date must be in YYYY-MM-DD format when provided' });
+    });
+
+    it('should return 400 for empty composer string', async () => {
+      // Setup request with empty composer
+      req.body = { title: 'Symphony No. 5', clientId: 1, composer: '' };
+
+      // Call the controller
+      await workController.createWork(req, res);
+
+      // Assertions
+      expect(Work.create).not.toHaveBeenCalled();
+      expect(logger.warn).toHaveBeenCalledWith('Creating work failed: Invalid composer', { composer: '' });
+      expect(res.status).toHaveBeenCalledWith(400);
+      expect(res.json).toHaveBeenCalledWith({ message: 'Composer must be a non-empty string when provided' });
+    });
+
+    it('should create work with only composer field', async () => {
+      // Mock data with only composer
+      const mockWork = { id: 1, title: 'Symphony No. 5', clientId: 1, composer: 'Beethoven', originalReleaseDate: null };
+      req.body = { title: 'Symphony No. 5', clientId: 1, composer: 'Beethoven' };
+
+      // Setup mock
+      Work.create.mockResolvedValue(mockWork);
+
+      // Call the controller
+      await workController.createWork(req, res);
+
+      // Assertions
+      expect(Work.create).toHaveBeenCalledWith({
+        title: req.body.title,
+        clientId: req.body.clientId,
+        composer: req.body.composer,
+        originalReleaseDate: undefined,
+      });
+      expect(res.status).toHaveBeenCalledWith(201);
+      expect(res.json).toHaveBeenCalledWith(mockWork);
+    });
+
+    it('should create work with only originalReleaseDate field', async () => {
+      // Mock data with only originalReleaseDate
+      const mockWork = { id: 1, title: 'Symphony No. 5', clientId: 1, composer: null, originalReleaseDate: '1808-12-22' };
+      req.body = { title: 'Symphony No. 5', clientId: 1, originalReleaseDate: '1808-12-22' };
+
+      // Setup mock
+      Work.create.mockResolvedValue(mockWork);
+
+      // Call the controller
+      await workController.createWork(req, res);
+
+      // Assertions
+      expect(Work.create).toHaveBeenCalledWith({
+        title: req.body.title,
+        clientId: req.body.clientId,
+        composer: undefined,
+        originalReleaseDate: req.body.originalReleaseDate,
+      });
+      expect(res.status).toHaveBeenCalledWith(201);
+      expect(res.json).toHaveBeenCalledWith(mockWork);
+    });
+
+    it('should return 400 for invalid date format - partial date', async () => {
+      // Setup request with partial date
+      req.body = { title: 'Symphony No. 5', clientId: 1, originalReleaseDate: '1808-12' };
+
+      // Call the controller
+      await workController.createWork(req, res);
+
+      // Assertions
+      expect(Work.create).not.toHaveBeenCalled();
+      expect(logger.warn).toHaveBeenCalledWith('Creating work failed: Invalid originalReleaseDate', { originalReleaseDate: '1808-12' });
+      expect(res.status).toHaveBeenCalledWith(400);
+      expect(res.json).toHaveBeenCalledWith({ message: 'Original release date must be in YYYY-MM-DD format when provided' });
+    });
+
+    it('should return 400 for invalid date format - wrong format', async () => {
+      // Setup request with wrong date format
+      req.body = { title: 'Symphony No. 5', clientId: 1, originalReleaseDate: '12/22/1808' };
+
+      // Call the controller
+      await workController.createWork(req, res);
+
+      // Assertions
+      expect(Work.create).not.toHaveBeenCalled();
+      expect(logger.warn).toHaveBeenCalledWith('Creating work failed: Invalid originalReleaseDate', { originalReleaseDate: '12/22/1808' });
+      expect(res.status).toHaveBeenCalledWith(400);
+      expect(res.json).toHaveBeenCalledWith({ message: 'Original release date must be in YYYY-MM-DD format when provided' });
+    });
+
+    it('should return 400 for invalid date - non-existent date', async () => {
+      // Setup request with non-existent date
+      req.body = { title: 'Symphony No. 5', clientId: 1, originalReleaseDate: '2023-02-30' };
+
+      // Call the controller
+      await workController.createWork(req, res);
+
+      // Assertions
+      expect(Work.create).not.toHaveBeenCalled();
+      expect(logger.warn).toHaveBeenCalledWith('Creating work failed: Invalid originalReleaseDate', { originalReleaseDate: '2023-02-30' });
+      expect(res.status).toHaveBeenCalledWith(400);
+      expect(res.json).toHaveBeenCalledWith({ message: 'Original release date must be in YYYY-MM-DD format when provided' });
+    });
+
+    it('should return 400 for composer with only whitespace', async () => {
+      // Setup request with whitespace-only composer
+      req.body = { title: 'Symphony No. 5', clientId: 1, composer: '   ' };
+
+      // Call the controller
+      await workController.createWork(req, res);
+
+      // Assertions
+      expect(Work.create).not.toHaveBeenCalled();
+      expect(logger.warn).toHaveBeenCalledWith('Creating work failed: Invalid composer', { composer: '   ' });
+      expect(res.status).toHaveBeenCalledWith(400);
+      expect(res.json).toHaveBeenCalledWith({ message: 'Composer must be a non-empty string when provided' });
+    });
+
+    it('should accept valid edge case dates', async () => {
+      // Mock data with edge case date (leap year)
+      const mockWork = { id: 1, title: 'Symphony No. 5', clientId: 1, composer: 'Beethoven', originalReleaseDate: '2000-02-29' };
+      req.body = { title: 'Symphony No. 5', clientId: 1, composer: 'Beethoven', originalReleaseDate: '2000-02-29' };
+
+      // Setup mock
+      Work.create.mockResolvedValue(mockWork);
+
+      // Call the controller
+      await workController.createWork(req, res);
+
+      // Assertions
+      expect(Work.create).toHaveBeenCalledWith({
+        title: req.body.title,
+        clientId: req.body.clientId,
+        composer: req.body.composer,
+        originalReleaseDate: req.body.originalReleaseDate,
+      });
+      expect(res.status).toHaveBeenCalledWith(201);
+      expect(res.json).toHaveBeenCalledWith(mockWork);
+    });
+
     it('should handle errors and return status 500', async () => {
       // Setup mock to throw an error
       req.body = { title: 'Symphony No. 5', clientId: 1 };
@@ -233,6 +391,8 @@ describe('Work Controller', () => {
       expect(Work.create).toHaveBeenCalledWith({
         title: req.body.title,
         clientId: req.body.clientId,
+        composer: undefined,
+        originalReleaseDate: undefined,
       });
       expect(logger.error).toHaveBeenCalledWith('Error creating work', { error: error.message });
       expect(res.status).toHaveBeenCalledWith(500);
@@ -243,9 +403,9 @@ describe('Work Controller', () => {
   describe('updateWork', () => {
     it('should update a work and return status 200 when found', async () => {
       // Mock data
-      const mockUpdatedWork = { id: 1, title: 'Updated Symphony', clientId: 1 };
+      const mockUpdatedWork = { id: 1, title: 'Updated Symphony', clientId: 1, composer: 'Mozart', originalReleaseDate: '1787-10-29' };
       req.params.id = 1;
-      req.body = { title: 'Updated Symphony', clientId: 1 };
+      req.body = { title: 'Updated Symphony', clientId: 1, composer: 'Mozart', originalReleaseDate: '1787-10-29' };
 
       // Setup mocks
       Work.update.mockResolvedValue([1]); // 1 row updated
@@ -256,7 +416,7 @@ describe('Work Controller', () => {
 
       // Assertions
       expect(Work.update).toHaveBeenCalledWith(
-        { title: req.body.title },
+        { title: req.body.title, composer: req.body.composer, originalReleaseDate: req.body.originalReleaseDate },
         { where: { id: req.params.id, clientId: req.body.clientId } }
       );
       expect(Work.findOne).toHaveBeenCalledWith({
@@ -266,7 +426,14 @@ describe('Work Controller', () => {
         },
       });
       expect(logger.info).toHaveBeenCalledWith('Updating work', { id: req.params.id, data: req.body, clientId: req.body.clientId });
-      expect(logger.info).toHaveBeenCalledWith('Updated work', { id: req.params.id, clientId: req.body.clientId });
+      expect(logger.info).toHaveBeenCalledWith('Updated work', { 
+        id: req.params.id, 
+        clientId: req.body.clientId,
+        updatedFields: ['title', 'composer', 'originalReleaseDate'],
+        title: 'Updated Symphony',
+        composer: 'Mozart',
+        originalReleaseDate: '1787-10-29'
+      });
       expect(res.status).toHaveBeenCalledWith(200);
       expect(res.json).toHaveBeenCalledWith(mockUpdatedWork);
     });
@@ -297,7 +464,7 @@ describe('Work Controller', () => {
 
       // Assertions
       expect(Work.update).toHaveBeenCalledWith(
-        { title: req.body.title },
+        { title: req.body.title, composer: undefined, originalReleaseDate: undefined },
         { where: { id: req.params.id, clientId: req.body.clientId } }
       );
       expect(logger.warn).toHaveBeenCalledWith('Work not found for update', { id: req.params.id, clientId: req.body.clientId });
@@ -317,12 +484,175 @@ describe('Work Controller', () => {
 
       // Assertions
       expect(Work.update).toHaveBeenCalledWith(
-        { title: req.body.title },
+        { title: req.body.title, composer: undefined, originalReleaseDate: undefined },
         { where: { id: req.params.id, clientId: req.body.clientId } }
       );
       expect(logger.error).toHaveBeenCalledWith('Error updating work', { id: req.params.id, error: error.message });
       expect(res.status).toHaveBeenCalledWith(500);
       expect(res.json).toHaveBeenCalledWith({ error: error.message });
+    });
+
+    it('should return 400 for invalid date format in update', async () => {
+      // Setup request with invalid date
+      req.params.id = 1;
+      req.body = { title: 'Updated Symphony', clientId: 1, originalReleaseDate: 'invalid-date' };
+
+      // Call the controller
+      await workController.updateWork(req, res);
+
+      // Assertions
+      expect(Work.update).not.toHaveBeenCalled();
+      expect(logger.warn).toHaveBeenCalledWith('Updating work failed: Invalid originalReleaseDate', { originalReleaseDate: 'invalid-date' });
+      expect(res.status).toHaveBeenCalledWith(400);
+      expect(res.json).toHaveBeenCalledWith({ message: 'Original release date must be in YYYY-MM-DD format when provided' });
+    });
+
+    it('should return 400 for empty composer string in update', async () => {
+      // Setup request with empty composer
+      req.params.id = 1;
+      req.body = { title: 'Updated Symphony', clientId: 1, composer: '' };
+
+      // Call the controller
+      await workController.updateWork(req, res);
+
+      // Assertions
+      expect(Work.update).not.toHaveBeenCalled();
+      expect(logger.warn).toHaveBeenCalledWith('Updating work failed: Invalid composer', { composer: '' });
+      expect(res.status).toHaveBeenCalledWith(400);
+      expect(res.json).toHaveBeenCalledWith({ message: 'Composer must be a non-empty string when provided' });
+    });
+
+    it('should update work with only composer field', async () => {
+      // Mock data with only composer update
+      const mockUpdatedWork = { id: 1, title: 'Updated Symphony', clientId: 1, composer: 'Mozart', originalReleaseDate: null };
+      req.params.id = 1;
+      req.body = { title: 'Updated Symphony', clientId: 1, composer: 'Mozart' };
+
+      // Setup mocks
+      Work.update.mockResolvedValue([1]); // 1 row updated
+      Work.findOne.mockResolvedValue(mockUpdatedWork);
+
+      // Call the controller
+      await workController.updateWork(req, res);
+
+      // Assertions
+      expect(Work.update).toHaveBeenCalledWith(
+        { title: req.body.title, composer: req.body.composer, originalReleaseDate: undefined },
+        { where: { id: req.params.id, clientId: req.body.clientId } }
+      );
+      expect(res.status).toHaveBeenCalledWith(200);
+      expect(res.json).toHaveBeenCalledWith(mockUpdatedWork);
+    });
+
+    it('should update work with only originalReleaseDate field', async () => {
+      // Mock data with only originalReleaseDate update
+      const mockUpdatedWork = { id: 1, title: 'Updated Symphony', clientId: 1, composer: null, originalReleaseDate: '1787-10-29' };
+      req.params.id = 1;
+      req.body = { title: 'Updated Symphony', clientId: 1, originalReleaseDate: '1787-10-29' };
+
+      // Setup mocks
+      Work.update.mockResolvedValue([1]); // 1 row updated
+      Work.findOne.mockResolvedValue(mockUpdatedWork);
+
+      // Call the controller
+      await workController.updateWork(req, res);
+
+      // Assertions
+      expect(Work.update).toHaveBeenCalledWith(
+        { title: req.body.title, composer: undefined, originalReleaseDate: req.body.originalReleaseDate },
+        { where: { id: req.params.id, clientId: req.body.clientId } }
+      );
+      expect(res.status).toHaveBeenCalledWith(200);
+      expect(res.json).toHaveBeenCalledWith(mockUpdatedWork);
+    });
+
+    it('should return 400 for invalid date format in update - partial date', async () => {
+      // Setup request with partial date
+      req.params.id = 1;
+      req.body = { title: 'Updated Symphony', clientId: 1, originalReleaseDate: '1787-10' };
+
+      // Call the controller
+      await workController.updateWork(req, res);
+
+      // Assertions
+      expect(Work.update).not.toHaveBeenCalled();
+      expect(logger.warn).toHaveBeenCalledWith('Updating work failed: Invalid originalReleaseDate', { originalReleaseDate: '1787-10' });
+      expect(res.status).toHaveBeenCalledWith(400);
+      expect(res.json).toHaveBeenCalledWith({ message: 'Original release date must be in YYYY-MM-DD format when provided' });
+    });
+
+    it('should return 400 for invalid date format in update - wrong format', async () => {
+      // Setup request with wrong date format
+      req.params.id = 1;
+      req.body = { title: 'Updated Symphony', clientId: 1, originalReleaseDate: '10/29/1787' };
+
+      // Call the controller
+      await workController.updateWork(req, res);
+
+      // Assertions
+      expect(Work.update).not.toHaveBeenCalled();
+      expect(logger.warn).toHaveBeenCalledWith('Updating work failed: Invalid originalReleaseDate', { originalReleaseDate: '10/29/1787' });
+      expect(res.status).toHaveBeenCalledWith(400);
+      expect(res.json).toHaveBeenCalledWith({ message: 'Original release date must be in YYYY-MM-DD format when provided' });
+    });
+
+    it('should return 400 for composer with only whitespace in update', async () => {
+      // Setup request with whitespace-only composer
+      req.params.id = 1;
+      req.body = { title: 'Updated Symphony', clientId: 1, composer: '   ' };
+
+      // Call the controller
+      await workController.updateWork(req, res);
+
+      // Assertions
+      expect(Work.update).not.toHaveBeenCalled();
+      expect(logger.warn).toHaveBeenCalledWith('Updating work failed: Invalid composer', { composer: '   ' });
+      expect(res.status).toHaveBeenCalledWith(400);
+      expect(res.json).toHaveBeenCalledWith({ message: 'Composer must be a non-empty string when provided' });
+    });
+
+    it('should clear composer field when set to null in update', async () => {
+      // Mock data with composer cleared
+      const mockUpdatedWork = { id: 1, title: 'Updated Symphony', clientId: 1, composer: null, originalReleaseDate: '1787-10-29' };
+      req.params.id = 1;
+      req.body = { title: 'Updated Symphony', clientId: 1, composer: null, originalReleaseDate: '1787-10-29' };
+
+      // Setup mocks
+      Work.update.mockResolvedValue([1]); // 1 row updated
+      Work.findOne.mockResolvedValue(mockUpdatedWork);
+
+      // Call the controller
+      await workController.updateWork(req, res);
+
+      // Assertions
+      expect(Work.update).toHaveBeenCalledWith(
+        { title: req.body.title, composer: req.body.composer, originalReleaseDate: req.body.originalReleaseDate },
+        { where: { id: req.params.id, clientId: req.body.clientId } }
+      );
+      expect(res.status).toHaveBeenCalledWith(200);
+      expect(res.json).toHaveBeenCalledWith(mockUpdatedWork);
+    });
+
+    it('should clear originalReleaseDate field when set to null in update', async () => {
+      // Mock data with originalReleaseDate cleared
+      const mockUpdatedWork = { id: 1, title: 'Updated Symphony', clientId: 1, composer: 'Mozart', originalReleaseDate: null };
+      req.params.id = 1;
+      req.body = { title: 'Updated Symphony', clientId: 1, composer: 'Mozart', originalReleaseDate: null };
+
+      // Setup mocks
+      Work.update.mockResolvedValue([1]); // 1 row updated
+      Work.findOne.mockResolvedValue(mockUpdatedWork);
+
+      // Call the controller
+      await workController.updateWork(req, res);
+
+      // Assertions
+      expect(Work.update).toHaveBeenCalledWith(
+        { title: req.body.title, composer: req.body.composer, originalReleaseDate: req.body.originalReleaseDate },
+        { where: { id: req.params.id, clientId: req.body.clientId } }
+      );
+      expect(res.status).toHaveBeenCalledWith(200);
+      expect(res.json).toHaveBeenCalledWith(mockUpdatedWork);
     });
   });
 

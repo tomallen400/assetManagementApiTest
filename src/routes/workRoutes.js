@@ -1,6 +1,7 @@
 const express = require('express');
 const workController = require('../controllers/workController');
 const { authenticate, authorizeWork } = require('../middleware/auth');
+const { validateWorkRequest, validateWorkQuery, validateWorkId } = require('../middleware/validation');
 
 const router = express.Router();
 
@@ -47,7 +48,7 @@ router.use(authenticate);
  *       500:
  *         $ref: '#/components/responses/ServerError'
  */
-router.get('/', authorizeWork('View'), workController.getAllWorks);
+router.get('/', validateWorkQuery, authorizeWork('View'), workController.getAllWorks);
 
 /**
  * @swagger
@@ -88,7 +89,7 @@ router.get('/', authorizeWork('View'), workController.getAllWorks);
  *       500:
  *         $ref: '#/components/responses/ServerError'
  */
-router.get('/:id', authorizeWork('View'), workController.getWorkById);
+router.get('/:id', validateWorkId, validateWorkQuery, authorizeWork('View'), workController.getWorkById);
 
 /**
  * @swagger
@@ -139,7 +140,7 @@ router.get('/:id', authorizeWork('View'), workController.getWorkById);
  *       500:
  *         $ref: '#/components/responses/ServerError'
  */
-router.post('/', authorizeWork('Edit'), workController.createWork);
+router.post('/', validateWorkRequest, authorizeWork('Edit'), workController.createWork);
 
 /**
  * @swagger
@@ -198,7 +199,7 @@ router.post('/', authorizeWork('Edit'), workController.createWork);
  *       500:
  *         $ref: '#/components/responses/ServerError'
  */
-router.put('/:id', authorizeWork('Edit'), workController.updateWork);
+router.put('/:id', validateWorkId, validateWorkRequest, authorizeWork('Edit'), workController.updateWork);
 
 /**
  * @swagger
@@ -235,6 +236,6 @@ router.put('/:id', authorizeWork('Edit'), workController.updateWork);
  *       500:
  *         $ref: '#/components/responses/ServerError'
  */
-router.delete('/:id', authorizeWork('Edit'), workController.deleteWork);
+router.delete('/:id', validateWorkId, validateWorkQuery, authorizeWork('Edit'), workController.deleteWork);
 
 module.exports = router;
