@@ -114,6 +114,15 @@ router.get('/:id', authorizeWork('View'), workController.getWorkById);
  *               clientId:
  *                 type: integer
  *                 description: The client ID
+ *               composer:
+ *                 type: string
+ *                 description: The composer of the work
+ *                 minLength: 1
+ *                 maxLength: 255
+ *               originalReleaseDate:
+ *                 type: string
+ *                 format: date
+ *                 description: The original release date of the work (YYYY-MM-DD format)
  *     responses:
  *       201:
  *         description: Created work
@@ -154,7 +163,6 @@ router.post('/', authorizeWork('Edit'), workController.createWork);
  *           schema:
  *             type: object
  *             required:
- *               - title
  *               - clientId
  *             properties:
  *               title:
@@ -163,6 +171,15 @@ router.post('/', authorizeWork('Edit'), workController.createWork);
  *               clientId:
  *                 type: integer
  *                 description: The client ID
+ *               composer:
+ *                 type: string
+ *                 description: The composer of the work
+ *                 minLength: 1
+ *                 maxLength: 255
+ *               originalReleaseDate:
+ *                 type: string
+ *                 format: date
+ *                 description: The original release date of the work (YYYY-MM-DD format)
  *     responses:
  *       200:
  *         description: Updated work

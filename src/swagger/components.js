@@ -17,6 +17,15 @@
  *         clientId:
  *           type: integer
  *           description: The client ID associated with the work
+ *         composer:
+ *           type: string
+ *           description: The composer of the work
+ *           minLength: 1
+ *           maxLength: 255
+ *         originalReleaseDate:
+ *           type: string
+ *           format: date
+ *           description: The original release date of the work (YYYY-MM-DD format)
  *         createdAt:
  *           type: string
  *           format: date-time
@@ -29,9 +38,11 @@
  *         id: 1
  *         title: Symphony No. 5
  *         clientId: 1
+ *         composer: Ludwig van Beethoven
+ *         originalReleaseDate: "1808-12-22"
  *         createdAt: "2025-03-03T12:00:00.000Z"
  *         updatedAt: "2025-03-03T12:00:00.000Z"
- *     
+ *
  *     Client:
  *       type: object
  *       required:
@@ -56,7 +67,7 @@
  *         name: Music Publishing Co.
  *         createdAt: "2025-03-03T12:00:00.000Z"
  *         updatedAt: "2025-03-03T12:00:00.000Z"
- *     
+ *
  *     User:
  *       type: object
  *       required:
@@ -92,7 +103,7 @@
  *         email: user@example.com
  *         createdAt: "2025-03-03T12:00:00.000Z"
  *         updatedAt: "2025-03-03T12:00:00.000Z"
- *     
+ *
  *     Role:
  *       type: object
  *       required:
@@ -146,7 +157,7 @@
  *         delivery: Edit
  *         createdAt: "2025-03-03T12:00:00.000Z"
  *         updatedAt: "2025-03-03T12:00:00.000Z"
- *     
+ *
  *     Error:
  *       type: object
  *       properties:
@@ -159,7 +170,7 @@
  *       example:
  *         message: An error occurred
  *         error: Detailed error information
- *   
+ *
  *   responses:
  *     UnauthorizedError:
  *       description: Access token is missing or invalid
@@ -169,7 +180,7 @@
  *             $ref: '#/components/schemas/Error'
  *           example:
  *             message: Authentication required
- *     
+ *
  *     ForbiddenError:
  *       description: User does not have permission to access the resource
  *       content:
@@ -178,7 +189,7 @@
  *             $ref: '#/components/schemas/Error'
  *           example:
  *             message: Access denied
- *     
+ *
  *     BadRequestError:
  *       description: Invalid request parameters
  *       content:
@@ -187,7 +198,7 @@
  *             $ref: '#/components/schemas/Error'
  *           example:
  *             message: Invalid request parameters
- *     
+ *
  *     NotFoundError:
  *       description: Resource not found
  *       content:
@@ -196,7 +207,7 @@
  *             $ref: '#/components/schemas/Error'
  *           example:
  *             message: Resource not found
- *     
+ *
  *     ServerError:
  *       description: Internal server error
  *       content:
